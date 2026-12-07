@@ -2,6 +2,7 @@ import { store } from './store.js';
 import { $, esc, sheet, closeSheet, toast, ask, todayStr, ago, fmtClock, dur, localDateTimeValue, parseDate } from './util.js';
 import { babyState, kids, kidName, kidOf, activeKid } from './baby.js';
 import { switcherHtml, bindSwitcher, kidDot } from './kids.js';
+import { afterFeed, afterMed } from './remind.js';
 
 const C = 'log';
 let days = 3;
@@ -60,8 +61,19 @@ function todayStats(kid) {
   return { feeds, wet, dirty, sleep: sleepMs };
 }
 
+// Medicines given with "hours between doses": show when the next dose is allowed (for 24 h).
+function medHtml(kid = '*') {
+  const latest = {};
+  for (const e of entries(kid)) if (e.type === 'med' && e.every && e.t > Date.now() - 864e5) { const k = kidOf(e) + '|' + (e.name || '').toLowerCase(); if (!latest[k]) latest[k] = e; }
+  return Object.values(latest).map((e) => {
+    const next = e.t + e.every * 3600000;
+    const ok = next <= Date.now();
+    return `<div class="card ${ok ? 'flat' : 'sun'} running"><div><b>${multi() ? esc(nameOf(e)) + ': ' : ''}${esc(e.name)}</b><div class="small">Last given ${esc(fmtClock(e.t))}${e.dose ? ' · ' + esc(e.dose) : ''}</div></div><div class="small" style="text-align:right;font-weight:700">${ok ? 'Next dose allowed now<br><span class="hint">only if needed</span>' : `Next dose after<br>${esc(fmtClock(next))}`}</div></div>`;
+  }).join('');
+}
+
 function runningHtml(kid = '*') {
-  return running(kid).map((e) => `<div class="card sky running" data-id="${esc(e.id)}"><div><b>${multi() ? esc(nameOf(e)) + ': ' : ''}${e.type === 'sleep' ? 'Sleeping' : 'Feeding' + (e.side ? ' · ' + esc(e.side) : '')}</b><div class="small">since ${esc(fmtClock(e.t))}</div></div><div class="t" data-since="${e.t}">${dur((Date.now() - e.t) / 1000)}</div><button class="btn" data-stop>${e.type === 'sleep' ? 'Woke up' : 'Stop'}</button></div>`).join('');
+  return medHtml(kid) + running(kid).map((e) => `<div class="card sky running" data-id="${esc(e.id)}"><div><b>${multi() ? esc(nameOf(e)) + ': ' : ''}${e.type === 'sleep' ? 'Sleeping' : 'Feeding' + (e.side ? ' · ' + esc(e.side) : '')}</b><div class="small">since ${esc(fmtClock(e.t))}</div></div><div class="t" data-since="${e.t}">${dur((Date.now() - e.t) / 1000)}</div><button class="btn" data-stop>${e.type === 'sleep' ? 'Woke up' : 'Stop'}</button></div>`).join('');
 }
 
 function quickHtml() {
@@ -174,8 +186,8 @@ function fieldsFor(e) {
        <div data-show="breast">${chips('side', [['Left', 'Left'], ['Right', 'Right'], ['Both', 'Both']], e.side || 'Left')}<div class="grid2">${num('l-mins', 'Minutes', e.mins ?? (e.end ? Math.round((e.end - e.t) / 60000) : ''), '1')}<div></div></div>${e.id ? '' : '<button type="button" class="btn alt full" id="l-timer" style="margin-bottom:12px">Start a feeding timer instead</button>'}</div>
        <div data-show="solid"><label class="f"><span>What</span><input id="l-what" value="${esc(e.what || '')}" placeholder="e.g. oatmeal, peas" autocomplete="off"></label></div>`;
     case 'sleep': return `<label class="f"><span>Woke up</span><input type="datetime-local" id="l-end" value="${e.end ? localDateTimeValue(e.end) : ''}"></label>`;
-    case 'pump': return `<div class="grid2">${num('l-oz', 'Amount (oz)', e.oz, '0.25')}<label class="f"><span>Side</span><select id="l-side">${['Both', 'Left', 'Right'].map((m) => `<option ${e.side === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>`;
-    case 'med': return `<label class="f"><span>Medicine</span><input id="l-name" value="${esc(e.name || '')}" placeholder="e.g. vitamin D drops" autocomplete="off"></label><label class="f"><span>Dose given</span><input id="l-dose" value="${esc(e.dose || '')}" placeholder="exactly as on the label or prescription" autocomplete="off"></label><p class="hint">Always dose by the label or your pediatrician’s instructions for baby’s weight. Under 2 months, call the doctor before giving any fever medicine.</p>`;
+    case 'pump': return `<div class="grid2">${num('l-oz', 'Amount (oz)', e.oz, '0.25')}<label class="f"><span>Side</span><select id="l-side">${['Both', 'Left', 'Right'].map((m) => `<option ${e.side === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>${e.id ? '' : `<label class="f"><span>Add to milk stash</span><select id="l-stash"><option value="">No</option><option value="fridge">Yes — fridge</option><option value="freezer">Yes — freezer</option></select></label>`}`;
+    case 'med': return `<label class="f"><span>Medicine</span><input id="l-name" value="${esc(e.name || '')}" placeholder="e.g. vitamin D drops" autocomplete="off"></label><label class="f"><span>Dose given</span><input id="l-dose" value="${esc(e.dose || '')}" placeholder="exactly as on the label or prescription" autocomplete="off"></label><label class="f"><span>Hours between doses <span class="hint">(from the label — optional)</span></span><input type="number" inputmode="decimal" step="0.5" min="0" id="l-every" value="${esc(e.every ?? '')}" placeholder="e.g. 4"></label><p class="hint">Always dose by the label or your pediatrician’s instructions for baby’s weight. Under 3 months, call the doctor before giving any fever medicine.</p>`;
     case 'temp': return `<div class="grid2">${num('l-temp', 'Temperature (°F)', e.temp, '0.1', '98.6')}<label class="f"><span>How</span><select id="l-method">${['Rectal', 'Forehead', 'Armpit', 'Ear'].map((m) => `<option ${e.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div><p class="hint">Under 3 months: a rectal temperature of 100.4°F or higher means call the doctor right away.</p>`;
     case 'growth': return `<div class="grid3">${num('l-lb', 'lb', e.lb, '1')}${num('l-gz', 'oz', e.oz, '0.1')}${num('l-in', 'Length (in)', e.inches, '0.1')}</div>`;
     default: return `<label class="f"><span>Note</span><textarea id="l-text">${esc(e.text || '')}</textarea></label>`;
@@ -213,11 +225,16 @@ function edit(e) {
     if (e.type === 'feed' && e.timer && e.end && n('#l-mins') !== '') out.end = out.t + n('#l-mins') * 60000;
     if (e.type === 'sleep') { const en = v('#l-end'); out.end = en ? new Date(en).getTime() : e.end || null; if (out.end && out.end < out.t) return toast('Wake time is before sleep time'); }
     if (e.type === 'pump') Object.assign(out, { oz: n('#l-oz'), side: v('#l-side') });
-    if (e.type === 'med') { if (!v('#l-name')) return toast('Add the medicine name'); Object.assign(out, { name: v('#l-name'), dose: v('#l-dose') }); }
+    if (e.type === 'med') { if (!v('#l-name')) return toast('Add the medicine name'); Object.assign(out, { name: v('#l-name'), dose: v('#l-dose'), every: n('#l-every') }); }
+    const stash = e.type === 'pump' && !e.id ? v('#l-stash') : '';
+    if (stash && out.oz) store.put('milk', { oz: out.oz, t: out.t, where: stash, used: false });
     if (e.type === 'temp') Object.assign(out, { temp: n('#l-temp'), method: v('#l-method') });
     if (e.type === 'growth') Object.assign(out, { lb: n('#l-lb'), oz: n('#l-gz'), inches: n('#l-in') });
     if (e.type === 'note') { out.text = v('#l-text'); if (!out.text) return toast('Write a note'); }
     store.put(C, out);
+    const kl = multi() ? nameOf(out) : '';
+    if (e.type === 'feed' && !e.id) afterFeed(out, kl);
+    if (e.type === 'med' && out.every) afterMed(out, kl);
     closeSheet();
     if (e.type === 'temp' && out.temp >= 100.4) {
       const b = babyState(store.get('kids', kidOf(out)) || activeKid());

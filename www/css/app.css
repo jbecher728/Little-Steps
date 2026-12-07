@@ -227,3 +227,35 @@ a.shop{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;b
 a.shop::after{content:"↗";margin-left:4px;font-size:12px}
 .checks label.done a.shop{opacity:.6}
 .aff{margin-top:10px}
+
+/* v1.5 features */
+.seg.wrap-seg{flex-wrap:wrap;overflow:visible}
+button.card.itstime{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;cursor:pointer;border:0;font:inherit;color:var(--ink)}
+button.card.itstime b{font-size:20px}
+.stars{display:flex;gap:2px;margin:4px 0}
+.stars button{width:40px;height:40px;border:0;background:none;font-size:26px;line-height:1;color:var(--line);cursor:pointer;padding:0}
+.stars button.on{color:var(--sun)}
+.firsts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.first{display:flex;flex-direction:column;gap:2px;padding:0 0 10px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.first img,.first .noph{width:100%;aspect-ratio:1;object-fit:cover;background:var(--coral-soft);display:grid;place-items:center;font-size:28px}
+.first .noph .kdot{width:28px;height:28px;margin:0}
+.first b,.first span{padding:0 10px}.first span{font-size:13px;color:var(--muted)}
+.photo-pick{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.photo-pick img{max-width:100%;max-height:260px;border-radius:14px}
+.tipjar{background:linear-gradient(135deg,var(--sun-soft),var(--coral-soft));border-color:transparent}
+.btn.tip-pp{background:#0070ba}.btn.tip-ca{background:#00b843}
+#btn-night[aria-pressed=true] svg{fill:var(--coral);stroke:var(--coral)}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+/* night mode: everything red and dim, kind to sleepy eyes */
+html[data-night]::after{content:"";position:fixed;inset:0;background:#ff3300;mix-blend-mode:multiply;pointer-events:none;z-index:1000}
+html[data-night] body{filter:brightness(.75)}
+/* lock screen */
+.lock{position:fixed;inset:0;z-index:900;background:var(--bg);display:grid;place-items:center;padding:24px;outline:none}
+.lock-in{width:100%;max-width:320px;text-align:center}
+.lock-logo{width:56px;height:56px;color:var(--coral);margin-bottom:8px}
+.pin-dots{display:flex;justify-content:center;gap:12px;margin:14px 0 18px;min-height:16px}
+.pin-dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted)}
+.pin-dots i.on{background:var(--ink);border-color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center;margin-bottom:16px}
+.pad button{width:72px;height:72px;border-radius:50%;border:0;background:var(--card);box-shadow:var(--shadow);font-size:26px;font-weight:700;cursor:pointer;color:var(--ink)}
+.pad button:active{background:var(--line)}

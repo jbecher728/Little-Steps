@@ -1,8 +1,8 @@
 // Offline cache for the web version. Bump VERSION on every release.
-const VERSION = 'ls-1.4.0';
+const VERSION = 'ls-1.5.0';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/config.js', 'js/util.js', 'js/store.js', 'js/sync.js', 'js/content.js', 'js/baby.js', 'js/kids.js', 'js/tutorial.js', 'js/shop.js',
+  'js/app.js', 'js/config.js', 'js/util.js', 'js/store.js', 'js/sync.js', 'js/content.js', 'js/baby.js', 'js/kids.js', 'js/tutorial.js', 'js/shop.js', 'js/growth.js', 'js/who-lms.js', 'js/photos.js', 'js/plan.js', 'js/care.js', 'js/lock.js', 'js/remind.js',
   'js/guide.js', 'js/visits.js', 'js/places.js', 'js/log.js', 'js/tools.js',
   'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/qrcode.min.js', 'vendor/jsQR.min.js', 'vendor/capacitor-bridge.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

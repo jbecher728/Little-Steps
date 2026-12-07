@@ -291,6 +291,73 @@ export const CHECKLISTS = {
   ] },
 };
 
+// Baby essentials by age — every item has a Shop link.
+export const ESSENTIALS = {
+  e0: { title: 'Newborn (0–3 months)', groups: [
+    ['Sleep', [['Bassinet or crib with a firm, flat mattress', 'bassinet firm mattress'], ['Fitted sheets (2–3)', 'fitted crib sheets'], ['Swaddles or sleep sacks', 'newborn swaddle sleep sack'], ['White noise machine', 'baby white noise machine'], ['Baby monitor', 'baby monitor']]],
+    ['Diapering', [['Newborn and size 1 diapers', 'newborn diapers'], ['Sensitive wipes', 'sensitive baby wipes'], ['Zinc-oxide diaper cream', 'zinc oxide diaper cream'], ['Changing pad', 'changing pad']]],
+    ['Feeding', [['Bottles and slow-flow nipples', 'newborn baby bottles slow flow'], ['Bottle brush and drying rack', 'bottle drying rack brush'], ['Burp cloths', 'burp cloths'], ['Nursing pillow', 'nursing pillow'], ['Breast pump', 'breast pump'], ['Nipple cream', 'nipple cream'], ['Milk storage bags', 'breast milk storage bags']]],
+    ['Clothes & bath', [['Zip-up sleepers and onesies', 'newborn zip sleepers'], ['Infant bathtub', 'infant bathtub'], ['Gentle baby wash', 'baby wash gentle'], ['Hooded towels', 'baby hooded towel'], ['Nail file or clippers', 'baby nail file']]],
+    ['Health & going out', [['Rectal thermometer', 'baby rectal thermometer'], ['Nasal aspirator and saline drops', 'baby nasal aspirator'], ['Pacifiers (0–3 months)', 'newborn pacifier'], ['Baby carrier', 'baby carrier newborn'], ['Stroller', 'stroller'], ['Diaper bag', 'diaper bag backpack']]],
+  ] },
+  e3: { title: '3–6 months', groups: [
+    ['Play & growing', [['Play mat / activity gym', 'baby play gym mat'], ['Teething toys', 'teething toys'], ['Board books', 'baby board books'], ['Size 2 diapers', 'size 2 diapers']]],
+    ['Sleep', [['Sleep sack (after swaddling stops)', 'baby sleep sack wearable blanket']]],
+    ['Getting ready for solids', [['High chair', 'high chair'], ['Silicone bibs', 'silicone baby bibs'], ['Sun hat (no sunscreen under 6 months — use shade)', 'baby sun hat']]],
+  ] },
+  e6: { title: '6–12 months', groups: [
+    ['Eating', [['Baby spoons and suction bowls', 'baby spoons suction bowls'], ['Open cup or straw cup', 'baby open cup straw cup'], ['Food storage containers', 'baby food storage containers']]],
+    ['Safety', [['Baby gates', 'baby gate stairs'], ['Convertible car seat (when baby outgrows the infant seat)', 'convertible car seat'], ['Mineral baby sunscreen', 'mineral baby sunscreen']]],
+    ['Care & play', [['Infant toothbrush', 'infant toothbrush'], ['Stacking cups and blocks', 'stacking cups baby'], ['Activity table', 'baby activity table']]],
+  ] },
+  e12: { title: '12 months +', groups: [
+    ['Toddler', [['First walking shoes', 'toddler first walking shoes'], ['Push toy (not a sit-in walker)', 'baby push walker toy'], ['Toddler toothpaste with fluoride', 'toddler fluoride toothpaste'], ['Toddler plates and utensils', 'toddler plates utensils']]],
+    ['Later on', [['Toddler bed or rail', 'toddler bed rail'], ['Potty chair (often 18 months +)', 'potty training chair'], ['Picture books', 'toddler picture books']]],
+  ] },
+};
+
+// After-birth paperwork: [text, days after birth it is due (or null), note]
+export const PAPERWORK = [
+  ['Birth certificate worksheet and Social Security number request', 1, 'Usually filled out at the hospital before you go home.'],
+  ['First pediatrician visit', 5, 'Usually 3–5 days after birth.'],
+  ['Add baby to health insurance', 30, 'Employer plans usually allow 30 days after birth; Marketplace plans 60. Check your plan.'],
+  ['Order certified copies of the birth certificate', 30, 'From your state or city vital records office. Needed for passports and benefits.'],
+  ['Paid family leave and FMLA paperwork (both parents)', null, 'File by your employer’s and state’s deadlines — New York has Paid Family Leave.'],
+  ['Social Security card arrived', null, 'If it hasn’t come after several weeks, contact Social Security.'],
+  ['Add baby to a dependent care FSA or benefits', 30, 'Birth is a qualifying life event; most employers give 30 days.'],
+  ['Update life insurance and beneficiaries', 60, null],
+  ['Write or update a will and name a guardian', 90, null],
+  ['Passport (only if you will travel)', null, null],
+];
+
+// Birth plan: [section, [[question, options (multi-select)]...]]
+export const BIRTH_PLAN = [
+  ['Labor', [
+    ['Environment', ['Dim lights', 'My own music', 'Limited visitors', 'Quiet room']],
+    ['Moving & comfort', ['Move and walk freely', 'Birth ball', 'Shower or tub', 'Massage', 'Eat or drink if allowed']],
+    ['Monitoring', ['Intermittent monitoring if safe', 'Wireless monitor if available', 'Whatever my team recommends']],
+    ['Pain relief', ['Epidural as soon as possible', 'Try without medication first', 'Nitrous oxide', 'IV pain medicine', 'Undecided — ask me']],
+  ]],
+  ['Birth', [
+    ['Pushing', ['Push when I feel the urge', 'Try different positions', 'Mirror to see', 'Coached pushing is fine']],
+    ['Cord & photos', ['Delayed cord clamping', 'Partner cuts the cord', 'Photos allowed', 'Video allowed']],
+  ]],
+  ['After birth', [
+    ['First hour', ['Immediate skin-to-skin', 'Delay weighing and bath', 'Partner skin-to-skin if mom can’t']],
+    ['Feeding', ['Breastfeeding', 'Formula', 'Both', 'Lactation consultant visit', 'No pacifier at first', 'Pacifier is fine']],
+    ['Baby care', ['Baby rooms in with us', 'Explain every procedure first', 'Partner stays with baby at all times']],
+  ]],
+  ['If a C-section is needed', [
+    ['', ['Partner in the room', 'Clear drape to see baby', 'Skin-to-skin in the OR if possible', 'Explain what is happening']],
+  ]],
+];
+
+export const SHOT_NAMES = ['Hepatitis B', 'RSV antibody (nirsevimab)', 'Rotavirus', 'DTaP', 'Hib', 'Pneumococcal (PCV)', 'Polio (IPV)', 'Flu', 'COVID-19', 'MMR', 'Chickenpox (varicella)', 'Hepatitis A', 'Vitamin K (at birth)'];
+export const ALLERGENS = ['Peanut', 'Egg', 'Milk (dairy)', 'Wheat', 'Soy', 'Fish', 'Shellfish', 'Tree nuts', 'Sesame'];
+export const FIRSTS = ['First smile', 'First laugh', 'Rolled over', 'Sat up', 'First tooth', 'First solid food', 'Crawled', 'Pulled to stand', 'First word', 'First steps', 'First haircut', 'First holiday', 'First trip'];
+export const MOM_SYMPTOMS = ['Headache that won’t go away', 'Vision changes', 'Swelling of face or hands', 'Pain under the ribs (right side)', 'Trouble breathing', 'Chest pain', 'Bleeding', 'Leaking fluid', 'Baby moving less', 'Fever', 'Nausea', 'Back pain', 'Trouble sleeping', 'Heartburn', 'Contractions'];
+export const MOM_URGENT = new Set(['Headache that won’t go away', 'Vision changes', 'Swelling of face or hands', 'Pain under the ribs (right side)', 'Trouble breathing', 'Chest pain', 'Bleeding', 'Leaking fluid', 'Baby moving less', 'Fever']);
+
 export const EMERGENCY = [
   ['Emergency', '911'],
   ['Poison Control', '1-800-222-1222'],

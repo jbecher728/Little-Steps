@@ -5,6 +5,7 @@
 import { store } from './store.js';
 import { $, esc, sheet, closeSheet, toast, deviceId, setPrefs, getPrefs, shareFile, todayStr } from './util.js';
 import { APP_NAME, SYNC_PROTOCOL } from './config.js';
+import { photoIds, getPhoto, putPhoto, isPhotoData } from './photos.js';
 
 const PREFIX = 'BFSYNC1:';
 
@@ -104,24 +105,41 @@ function gathered(pc, ms = 4000) {
 // Runs the record exchange once the channel is open. Resolves with {added, updated, sent}.
 function exchange(dc) {
   return new Promise((resolve, reject) => {
+    // Handlers are attached right away so nothing the other phone sends early is missed.
     const mine = store.snapshot(0);
+    let myPhotos = new Set();
     const incoming = [];
+    const parts = {}; // photo id -> chunks
+    const pending = [];
+    let gotPhotos = 0, sentPhotos = 0;
     let theirsDone = false, mineDone = false, peer = null;
-    const finish = () => {
+    let peerHello;
+    const hello = new Promise((r) => (peerHello = r));
+    const finish = async () => {
       if (!theirsDone || !mineDone) return;
+      await Promise.all(pending);
       const r = store.merge(incoming);
       setPrefs({ lastSync: Date.now() });
       setTimeout(() => dc.close(), 600);
-      resolve({ ...r, sent: mine.length, peer });
+      resolve({ ...r, sent: mine.length, peer, photosIn: gotPhotos, photosOut: sentPhotos });
     };
-    dc.onmessage = (e) => {
+    dc.onmessage = async (e) => {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
       if (m.k === 'hello') {
         peer = m.dev;
-        if (m.proto !== SYNC_PROTOCOL) { reject(new Error('The other phone has a different app version. Update both and try again.')); dc.close(); }
+        if (m.proto !== SYNC_PROTOCOL) { reject(new Error('The other phone has a different app version. Update both and try again.')); dc.close(); return; }
+        peerHello(Array.isArray(m.ph) ? new Set(m.ph) : null);
       } else if (m.k === 'recs' && Array.isArray(m.r)) {
         incoming.push(...m.r);
+      } else if (m.k === 'ph' && typeof m.id === 'string' && m.id.length < 80 && Number.isInteger(m.n) && m.n > 0 && m.n < 400) {
+        (parts[m.id] ||= [])[m.i] = String(m.d || '');
+        const got = parts[m.id];
+        if (got.filter((x) => x != null).length === m.n) {
+          const data = got.join('');
+          delete parts[m.id];
+          if (isPhotoData(data)) pending.push(putPhoto(m.id, data).then(() => gotPhotos++));
+        }
       } else if (m.k === 'end') {
         theirsDone = true; finish();
       }
@@ -129,10 +147,23 @@ function exchange(dc) {
     dc.onerror = () => reject(new Error('The connection dropped. Try again with both phones close together.'));
     const send = async () => {
       const wait = () => new Promise((r) => { if (dc.bufferedAmount < 256 * 1024) return r(); dc.bufferedAmountLowThreshold = 64 * 1024; dc.onbufferedamountlow = () => r(); });
-      dc.send(JSON.stringify({ k: 'hello', dev: deviceId(), proto: SYNC_PROTOCOL, app: APP_NAME }));
+      myPhotos = new Set(await photoIds());
+      dc.send(JSON.stringify({ k: 'hello', dev: deviceId(), proto: SYNC_PROTOCOL, app: APP_NAME, ph: [...myPhotos] }));
       for (let i = 0; i < mine.length; i += 150) {
         await wait();
         dc.send(JSON.stringify({ k: 'recs', r: mine.slice(i, i + 150) }));
+      }
+      // photos the other phone doesn't have yet, in small pieces (some phones cap message size)
+      const theirs = await Promise.race([hello, new Promise((r) => setTimeout(() => r(null), 8000))]);
+      if (theirs) {
+        for (const id of myPhotos) {
+          if (theirs.has(id)) continue;
+          const data = await getPhoto(id);
+          if (!data) continue;
+          const C = 16000, n = Math.ceil(data.length / C);
+          for (let i = 0; i < n; i++) { await wait(); dc.send(JSON.stringify({ k: 'ph', id, i, n, d: data.slice(i * C, (i + 1) * C) })); }
+          sentPhotos++;
+        }
       }
       await wait();
       dc.send(JSON.stringify({ k: 'end', n: mine.length }));
@@ -278,7 +309,7 @@ async function run(s, p) {
     const r = await p;
     status(s, '');
     const b = $('#sy-body', s);
-    b.innerHTML = `<div class="done"><div class="check">✓</div><h3>Synced</h3><p>Sent ${r.sent} item${r.sent === 1 ? '' : 's'}. Received ${r.added} new and ${r.updated} updated.</p><button class="btn" id="sy-close">Done</button></div>`;
+    b.innerHTML = `<div class="done"><div class="check">✓</div><h3>Synced</h3><p>Sent ${r.sent} item${r.sent === 1 ? '' : 's'}. Received ${r.added} new and ${r.updated} updated.${r.photosIn || r.photosOut ? ` Photos: ${r.photosOut} sent, ${r.photosIn} received.` : ''}</p><button class="btn" id="sy-close">Done</button></div>`;
     $('#sy-close', b).onclick = closeSheet;
     session?.scanner?.stop();
   } catch (e) {
@@ -300,7 +331,10 @@ async function copy(text) {
 
 // ---------- file sync / backup ----------
 export async function exportFile() {
-  const data = { app: APP_NAME, kind: 'sync', proto: SYNC_PROTOCOL, from: deviceId(), at: Date.now(), records: store.snapshot(0) };
+  const photos = {};
+  for (const id of await photoIds()) { const d = await getPhoto(id); if (d) photos[id] = d; }
+  const data = { app: APP_NAME, kind: 'sync', proto: SYNC_PROTOCOL, from: deviceId(), at: Date.now(), records: store.snapshot(0), photos };
+  setPrefs({ lastBackup: Date.now() });
   await shareFile(`${APP_NAME.replace(/\W+/g, '-').toLowerCase()}-sync-${todayStr()}.json`, JSON.stringify(data));
 }
 export async function importFile(file) {
@@ -309,7 +343,9 @@ export async function importFile(file) {
     const data = JSON.parse(await file.text());
     if (!Array.isArray(data.records)) throw new Error();
     const r = store.merge(data.records);
-    toast(`Loaded: ${r.added} new, ${r.updated} updated`);
+    let n = 0;
+    if (data.photos && typeof data.photos === 'object') for (const [id, d] of Object.entries(data.photos)) if (id.length < 80 && isPhotoData(d)) { await putPhoto(id, d); n++; }
+    toast(`Loaded: ${r.added} new, ${r.updated} updated${n ? `, ${n} photos` : ''}`);
     closeSheet();
   } catch {
     toast('That file could not be read.');

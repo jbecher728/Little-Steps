@@ -83,7 +83,7 @@ function placeHtml(p) {
     </div></div></div>`;
 }
 
-function editPlace(p) {
+export function editPlace(p) {
   let lat = p.lat ?? '', lng = p.lng ?? '';
   const s = sheet(`<h2>${p.id ? 'Edit place' : 'New place'}</h2>
     <label class="f"><span>Name</span><input id="p-name" value="${esc(p.name || '')}" placeholder="e.g. Dr. Rivera — OB/GYN" autocomplete="off"></label>

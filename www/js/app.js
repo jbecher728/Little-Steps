@@ -1,4 +1,7 @@
-import { APP_NAME, APP_TAGLINE, APP_VERSION, AFFILIATE_NOTE } from './config.js';
+import { APP_NAME, APP_TAGLINE, APP_VERSION, AFFILIATE_NOTE, TIP_PAYPAL, TIP_CASHAPP } from './config.js';
+import { initLock, setupPin, hasPin } from './lock.js';
+import { remindersAvailable, ensurePermission } from './remind.js';
+import { todoCardHtml, bindTodoCard } from './plan.js';
 import { store } from './store.js';
 import { $, $$, esc, sheet, closeSheet, toast, ask, getPrefs, setPrefs, todayStr, fmtDate, ago, isNative } from './util.js';
 import { babyState, ageText, ageMonths, dueFromLmp, ensureKids, kids, addKid, MAX_KIDS } from './baby.js';
@@ -107,6 +110,7 @@ function renderToday(el) {
         ${ring(b.pregDays / 280, kidColor)}</div>
         <p class="small" style="margin-top:12px">${esc(note)}</p>
         <div class="row gap wrap"><a class="btn soft small" href="#guide">Read the guide</a><button class="btn ghost small" id="t-born">Baby is here!</button><button class="btn ghost small" id="t-editkid">Edit</button>${multi ? '' : `<button class="btn ghost small" id="t-addkid">+ Another baby</button>`}</div></div>`;
+    if (b.week >= 34) html += `<button class="card coral itstime" data-tool="itstime"><b>It’s time?</b><span>Directions to the hospital, call the doctor, tell people</span></button>`;
   } else {
     const m = ageMonths(b.ageDays);
     const ms = MILESTONES.find((x) => x[0] >= Math.max(2, m)) || MILESTONES[MILESTONES.length - 1];
@@ -128,7 +132,18 @@ function renderToday(el) {
     html += `<div class="card flat empty">No visits yet. <a href="#visits">Add the checkup schedule</a></div>`;
   }
 
-  html += `<div class="sec-title"><h2>Tools</h2></div><div class="tiles">${tools.TILES.filter((t) => b.mode !== 'born' || !['contractions', 'kicks', 'bag'].includes(t.id)).map((t) => `<button class="tile" data-tool="${t.id}"><i>${t.icon}</i>${esc(t.label)}</button>`).join('')}</div>`;
+  html += todoCardHtml();
+
+  // Backup reminder: lots of data and no backup file in 2 weeks
+  const bk = prefs.lastBackup || 0, snooze = prefs.backupSnooze || 0;
+  if (store.count() >= 20 && Date.now() - bk > 14 * 864e5 && Date.now() > snooze) {
+    html += `<div class="card sun"><div class="row between gap wrap"><div><b>Save a backup</b><div class="small">${bk ? `Last backup ${esc(ago(bk))}.` : 'No backup file yet.'} Keep a copy somewhere safe in case a phone is lost.</div></div><div class="row gap"><button class="btn ghost small" id="t-bk-later">Later</button><button class="btn small" id="t-bk">Save</button></div></div></div>`;
+  }
+
+  const anyPregnant = list.some((k) => k.dueDate && !k.birthDate);
+  const tile = (t) => `<button class="tile" data-tool="${t.id}"><i>${t.icon}</i>${esc(t.label)}</button>`;
+  const groups = [['p', 'Pregnancy & birth'], ['b', 'Baby'], ['f', 'Family']].filter(([g]) => g !== 'p' || anyPregnant || !list.length);
+  html += groups.map(([g, title]) => `<div class="sec-title"><h2>${title}</h2></div><div class="tiles">${tools.TILES.filter((t) => t.group === g).map(tile).join('')}</div>`).join('');
 
   const last = prefs.lastSync;
   html += `<div class="card flat" style="margin-top:14px"><div class="row between gap"><div><b>Two phones, one plan</b><div class="small muted">${last ? `Last synced ${esc(ago(last))}` : 'Not synced yet. Data stays on this phone until you sync.'}</div></div><button class="btn alt small" id="t-sync">Sync</button></div></div>`;
@@ -155,6 +170,9 @@ function renderToday(el) {
   $('#t-addkid', el)?.addEventListener('click', () => editKid());
   $('#t-editkid', el)?.addEventListener('click', () => editKid(b.kid));
   bindSwitcher(el, rerender);
+  bindTodoCard(el);
+  $('#t-bk', el)?.addEventListener('click', exportFile);
+  $('#t-bk-later', el)?.addEventListener('click', () => { setPrefs({ backupSnooze: Date.now() + 7 * 864e5 }); rerender(); });
 }
 
 // ---------- Settings ----------
@@ -167,6 +185,13 @@ function openSettings() {
       <label class="f"><span>Appearance</span><select id="s-theme">${[['', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => `<option value="${v}" ${(p.theme || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="f"><span>Map</span><select id="s-map"><option value="on" ${p.map !== 'off' ? 'selected' : ''}>Show map in Places</option><option value="off" ${p.map === 'off' ? 'selected' : ''}>Hide map (fully offline)</option></select>
       <span class="hint">Map pictures load from OpenStreetMap, which only sees the map area you look at — never your saved data.</span></label></div>
+    <div class="card flat"><h3>Privacy & comfort</h3>
+      <div class="row between gap"><div><b>PIN lock</b><div class="small muted">${hasPin() ? 'On — locks after a minute in the background' : 'Off'}</div></div><button class="btn ghost small" id="s-pin">${hasPin() ? 'Turn off' : 'Set PIN'}</button></div>
+      <div class="row between gap" style="margin-top:12px"><div><b>Night mode</b><div class="small muted">Dim red screen for night feeds</div></div><button class="btn ghost small" id="s-night">${p.night ? 'Turn off' : 'Turn on'}</button></div>
+      <h3 style="margin-top:16px">Reminders</h3>
+      ${remindersAvailable() ? `<label class="f"><span>Feeding reminder after each feed</span><select id="s-feedr">${[[0, 'Off'], [2, 'After 2 hours'], [2.5, 'After 2½ hours'], [3, 'After 3 hours'], [4, 'After 4 hours']].map(([v, t]) => `<option value="${v}" ${Number(p.feedRemind || 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="f"><span>Medicine</span><select id="s-medr"><option value="on" ${p.medRemind !== false ? 'selected' : ''}>Remind when the next dose is allowed</option><option value="off" ${p.medRemind === false ? 'selected' : ''}>Off</option></select></label>`
+      : `<p class="small muted">Feeding and medicine reminders work in the Android app. The web version shows the next allowed medicine time on Today and in the Log instead.</p>`}</div>
     <button class="btn soft full" id="s-tour" style="margin-bottom:14px">How to use the app</button>
     <div class="card flat"><h3>Your data</h3>
       <p class="small">Everything is stored only on this phone (${store.count()} items). There are no accounts and no servers. Syncing connects your two phones directly.</p>
@@ -175,12 +200,19 @@ function openSettings() {
       <p class="small muted">Tip: save a backup now and then — if a phone is lost, the other phone still has everything after your last sync.</p>
       <button class="btn danger small" id="s-wipe">Erase all data on this phone</button></div>
     <div class="card flat"><h3>Shopping links</h3><p class="small">Checklist items you might buy have a Shop link to Amazon. ${esc(AFFILIATE_NOTE)} It costs you nothing extra and helps keep this app free. Tapping a link only opens Amazon — nothing from the app is sent.</p></div>
+    <div class="card tipjar"><h3>Tip jar</h3><p class="small">${esc(APP_NAME)} is free, with no ads and no accounts. If it helped your family, a tip keeps it going — thank you!</p>
+      <div class="grid2"><a class="btn tip-pp" href="${esc(TIP_PAYPAL)}" target="_blank" rel="noopener">PayPal</a><a class="btn tip-ca" href="${esc(TIP_CASHAPP)}" target="_blank" rel="noopener">Cash App</a></div>
+      <p class="hint" style="margin-top:6px">Opens PayPal or Cash App. Tips are optional and don’t unlock anything.</p></div>
     <p class="disclaimer">${esc(APP_NAME)} ${APP_VERSION}. ${esc(APP_TAGLINE)} General information only — not medical advice. Always follow your own doctor, midwife or pediatrician. In an emergency call 911.</p>`);
   bindChildrenSettings(s);
   $('#s-tour', s).onclick = () => openTutorial();
   $('#s-role', s).onchange = (e) => setPrefs({ role: e.target.value });
   $('#s-theme', s).onchange = (e) => { setPrefs({ theme: e.target.value }); applyTheme(); };
   $('#s-map', s).onchange = (e) => { setPrefs({ map: e.target.value }); };
+  $('#s-pin', s).onclick = async () => { closeSheet(); await setupPin(); };
+  $('#s-night', s).onclick = () => { setPrefs({ night: !getPrefs().night }); applyTheme(); openSettings(); };
+  $('#s-feedr', s)?.addEventListener('change', async (e) => { setPrefs({ feedRemind: Number(e.target.value) }); if (Number(e.target.value)) await ensurePermission(); });
+  $('#s-medr', s)?.addEventListener('change', async (e) => { setPrefs({ medRemind: e.target.value === 'on' }); if (e.target.value === 'on') await ensurePermission(); });
   $('#s-sync', s).onclick = openSync;
   $('#s-export', s).onclick = exportFile;
   $('#s-import', s).onchange = (e) => importFile(e.target.files[0]);
@@ -190,13 +222,19 @@ function openSettings() {
 }
 
 function applyTheme() {
-  const t = getPrefs().theme;
+  const p = getPrefs();
+  const t = p.night ? 'dark' : p.theme;
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  if (p.night) document.documentElement.dataset.night = ''; else delete document.documentElement.dataset.night;
+  const nb = $('#btn-night');
+  if (nb) { nb.setAttribute('aria-pressed', p.night ? 'true' : 'false'); nb.title = p.night ? 'Night mode off' : 'Night mode'; }
 }
+$('#btn-night').onclick = () => { setPrefs({ night: !getPrefs().night }); applyTheme(); };
 
 applyTheme();
 ensureKids();
 route();
+initLock();
 if (shouldAutoOpen() && !kids().length) setTimeout(() => openTutorial(), 400);
 
 // Offline support for the web version

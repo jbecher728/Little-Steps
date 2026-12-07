@@ -14,6 +14,14 @@ A private planner and guide for both parents — from the first positive test to
 | **Places** | Map of the OB, hospital, pediatrician, pharmacy and more, with call and directions buttons; contacts (grandparents, babysitter…); emergency numbers |
 | **Log** | Feeds (bottle, breast with timer, solids), diapers, sleep timer, pumping, medicine, temperature, growth, notes |
 
+**Pregnancy & birth tools:** It's time (Google Maps directions from where you are to your chosen hospital, call and text buttons), contraction timer, kick counter, birth plan builder (share or print), baby name list both parents rate, hospital bag.
+
+**Baby tools:** growth chart on WHO percentile curves, shots & health record, new foods and allergen tracker, breast milk stash with storage times, Firsts memory book with photos (photos sync phone to phone too), milestones, medicine timer showing when the next dose is allowed.
+
+**Family tools:** shared to-dos, mom's health log (blood pressure alerts, symptoms, mood), babysitter card to share, baby essentials by age, after-birth paperwork with due dates, babyproofing, emergency numbers.
+
+**Comfort & privacy:** PIN lock, dim red night mode, backup reminders, feeding and medicine reminders (Android app). Tip jar in Settings (PayPal, Cash App).
+
 **Up to 6 children:** twins, triplets, or siblings added over the years. Each child has a name, color, due or birth date, gender (Boy or Girl — can be added before the due date and changed only once), their own log, milestones and checkups; switch between them with the chips at the top. Twins with the same due date share mom's visits and can be marked born together.
 
 **Shop links:** checklist items you might buy (car seat, diapers, bottles, babyproofing gear…) have an Amazon Shop link with the Associates tag. Any item a parent adds gets one too, and a pasted Amazon product link is tagged automatically. All Amazon links go through `www/js/shop.js`; the tag lives in `www/js/config.js`. As an Amazon Associate I earn from qualifying purchases.

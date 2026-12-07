@@ -39,7 +39,7 @@ function steps() {
     { icon: I.home, title: 'Today', go: 'today', points: [
       'Pregnancy: the week, baby’s size, days to go. After birth: baby’s age and today’s feeds and diapers.',
       'Your next visit is always on this page.',
-      '<b>Tools</b> at the bottom: contraction timer, kick counter, hospital bag, checklists, milestones, emergency numbers.',
+      'Tools below are grouped: <b>Pregnancy & birth</b> (birth plan, baby names, kick counter…), <b>Baby</b> (growth chart, shots, new foods, milk stash, firsts) and <b>Family</b> (to-dos, mom’s health, babysitter card, essentials, paperwork).',
     ] },
     { icon: I.book, title: 'Guide', go: 'guide', points: [
       'Short steps on everything from diapers and feeding to safe sleep and labor.',
@@ -62,7 +62,8 @@ function steps() {
       'Tap any entry to fix or delete it. With more than one child, pick the child first; <b>Everyone</b> shows them all.',
     ] },
     { icon: I.timer, title: 'When labor starts', points: [
-      'Open <b>Contraction timer</b> on Today. Tap at the start and the end of each contraction.',
+      'Tap <b>It’s time</b> for Google Maps directions from where you are to your hospital, plus call and text buttons.',
+      'The <b>Contraction timer</b>: tap at the start and the end of each contraction.',
       'It shows how long and how far apart, and tells you when you hit 5-1-1.',
       'From about 28 weeks, use the <b>Kick counter</b> daily. Fewer movements than usual: call the doctor.',
     ] },
@@ -73,7 +74,8 @@ function steps() {
       'No shared Wi-Fi? Use <b>Send sync file</b> over AirDrop or Nearby Share. Sync often — after visits and every day or two.',
     ] },
     { icon: I.gear, title: 'Settings & backup', points: [
-      'The gear button: children, who is using this phone, light or dark look, map on or off.',
+      'The gear button: children, who is using this phone, PIN lock, reminders (Android app), light or dark look, map on or off.',
+      'The moon button at the top turns on a dim red <b>night mode</b> for 3 a.m. feeds.',
       '<b>Save backup file</b> now and then and keep it somewhere safe.',
       'Checklist items you might buy have a <b>Shop</b> link to Amazon. Paste an Amazon link into your own item to link that exact product.',
       ...(install ? [install] : []),

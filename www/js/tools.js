@@ -1,23 +1,51 @@
 import { store } from './store.js';
 import { $, esc, sheet, closeSheet, toast, ask, fmtClock, dur } from './util.js';
-import { CHECKLISTS, MILESTONES, EMERGENCY } from './content.js';
+import { CHECKLISTS, ESSENTIALS, MILESTONES, EMERGENCY } from './content.js';
 import { babyState, ageMonths, kids, kidName, activeKid, setActiveKid, FIRST } from './baby.js';
 import { kidDot } from './kids.js';
 import { shopUrl, shopFor, shopLink, affiliateNote } from './shop.js';
 
 const ico = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
+// group: shown on Today under Pregnancy (only while expecting), Baby, or Family.
 export const TILES = [
-  { id: 'contractions', label: 'Contraction timer', icon: ico('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 2.5h4"/>') },
-  { id: 'kicks', label: 'Kick counter', icon: ico('<path d="M8 4c3 0 4 3 4 7s-1 9-4 9-3-4-3-8 0-8 3-8zM16 9a2 2 0 1 0 0-.1M18 13.5a1.6 1.6 0 1 0 0-.1"/>') },
-  { id: 'bag', label: 'Hospital bag', icon: ico('<rect x="3.5" y="7.5" width="17" height="12.5" rx="2"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M12 11v5M9.5 13.5h5"/>') },
-  { id: 'before', label: 'Before baby checklist', icon: ico('<path d="M5 6.5 6.5 8 9 5M5 12.5 6.5 14 9 11M5 18.5 6.5 20 9 17M12 6.5h7M12 12.5h7M12 18.5h7"/>') },
-  { id: 'proof', label: 'Babyproofing', icon: ico('<path d="M12 3.5 4.5 6.5v5c0 4.5 3.2 8 7.5 9 4.3-1 7.5-4.5 7.5-9v-5z"/><path d="M9 12l2 2 4-4"/>') },
-  { id: 'milestones', label: 'Milestones', icon: ico('<path d="M4 20h4v-5h4v-5h4V5h4"/>') },
-  { id: 'sos', label: 'Emergency numbers', icon: ico('<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>') },
+  { id: 'itstime', group: 'p', label: 'It’s time!', icon: ico('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M12 7v3.5l2 1.5"/>') },
+  { id: 'contractions', group: 'p', label: 'Contraction timer', icon: ico('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 2.5h4"/>') },
+  { id: 'kicks', group: 'p', label: 'Kick counter', icon: ico('<path d="M8 4c3 0 4 3 4 7s-1 9-4 9-3-4-3-8 0-8 3-8zM16 9a2 2 0 1 0 0-.1M18 13.5a1.6 1.6 0 1 0 0-.1"/>') },
+  { id: 'plan', group: 'p', label: 'Birth plan', icon: ico('<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20zM14 3.5V8h4M9.5 12h6M9.5 15.5h6"/>') },
+  { id: 'names', group: 'p', label: 'Baby names', icon: ico('<path d="M12 4l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 9.3l5-.7z"/>') },
+  { id: 'bag', group: 'p', label: 'Hospital bag', icon: ico('<rect x="3.5" y="7.5" width="17" height="12.5" rx="2"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M12 11v5M9.5 13.5h5"/>') },
+  { id: 'growth', group: 'b', label: 'Growth chart', icon: ico('<path d="M4 4v16h16"/><path d="M7 16c3-1 4-6 7-7s4-2 5-4"/>') },
+  { id: 'shots', group: 'b', label: 'Shots & health record', icon: ico('<path d="M15 3.5l5.5 5.5M17.7 6.2l-9.5 9.5-3.4.9.9-3.4 9.5-9.5M10.5 9.5l4 4M4.8 19.2 3.5 20.5"/>') },
+  { id: 'foods', group: 'b', label: 'New foods', icon: ico('<path d="M5 12a7 7 0 0 0 14 0zM4 12h16M12 5c1.5 0 2.5 1 2.5 2.5"/>') },
+  { id: 'milk', group: 'b', label: 'Milk stash', icon: ico('<path d="M9 3.5h6M10 3.5v3L8 9.5v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-10l-2-3v-3M8 13h8"/>') },
+  { id: 'firsts', group: 'b', label: 'Firsts', icon: ico('<rect x="3.5" y="6" width="17" height="13.5" rx="2"/><circle cx="12" cy="12.8" r="3.3"/><path d="M8.5 6l1.2-2h4.6l1.2 2"/>') },
+  { id: 'milestones', group: 'b', label: 'Milestones', icon: ico('<path d="M4 20h4v-5h4v-5h4V5h4"/>') },
+  { id: 'todos', group: 'f', label: 'To-dos', icon: ico('<path d="M5 6.5 6.5 8 9 5M5 12.5 6.5 14 9 11M5 18.5 6.5 20 9 17M12 6.5h7M12 12.5h7M12 18.5h7"/>') },
+  { id: 'mom', group: 'f', label: 'Mom’s health', icon: ico('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M7.5 12h2.5l1-2 2 4 1-2h2.5"/>') },
+  { id: 'sitter', group: 'f', label: 'Babysitter card', icon: ico('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5c.6-1.8 1.8-2.7 3.2-2.7s2.6.9 3.2 2.7M14.5 10h3.5M14.5 13.5h3.5"/>') },
+  { id: 'essentials', group: 'f', label: 'Baby essentials', icon: ico('<path d="M6 8h12l-1 12H7zM9 8a3 3 0 0 1 6 0"/>') },
+  { id: 'before', group: 'f', label: 'Before baby checklist', icon: ico('<path d="M5 6.5 6.5 8 9 5M5 12.5 6.5 14 9 11M5 18.5 6.5 20 9 17M12 6.5h7M12 12.5h7M12 18.5h7"/>') },
+  { id: 'paperwork', group: 'f', label: 'Paperwork', icon: ico('<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20zM14 3.5V8h4M9.5 14l2 2 3.5-4"/>') },
+  { id: 'proof', group: 'f', label: 'Babyproofing', icon: ico('<path d="M12 3.5 4.5 6.5v5c0 4.5 3.2 8 7.5 9 4.3-1 7.5-4.5 7.5-9v-5z"/><path d="M9 12l2 2 4-4"/>') },
+  { id: 'sos', group: 'f', label: 'Emergency numbers', icon: ico('<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>') },
 ];
 
-export function open(id) {
-  ({ contractions, kicks, bag: () => checklist('bag'), before: () => checklist('before'), proof: () => checklist('proof'), milestones, sos })[id]?.();
+export async function open(id) {
+  const local = { contractions, kicks, bag: () => checklist('bag'), before: () => checklist('before'), proof: () => checklist('proof'), milestones, sos, essentials };
+  if (local[id]) return local[id]();
+  const plan = ['itstime', 'names', 'mom', 'plan', 'todos', 'paperwork', 'sitter'];
+  if (plan.includes(id)) { const m = await import('./plan.js'); return ({ itstime: m.itsTime, names: m.names, mom: m.momHealth, plan: m.birthPlan, todos: m.todos, paperwork: m.paperwork, sitter: m.sitterCard })[id](); }
+  if (['shots', 'foods', 'milk', 'firsts'].includes(id)) return (await import('./care.js'))[id]();
+  if (id === 'growth') return (await import('./growth.js')).openGrowth();
+}
+
+function essentials() {
+  const s = sheet(`<h2>Baby essentials</h2><p class="small muted">What you’ll need at each age, with Shop links. Tick off what you already have — it syncs, so you won’t buy two.</p>
+    <div class="list">${Object.entries(ESSENTIALS).map(([k, L]) => {
+      const n = L.groups.reduce((a, g) => a + g[1].length, 0);
+      return `<button class="item" style="width:100%;text-align:left;cursor:pointer" data-e="${k}"><div class="body"><div class="title">${esc(L.title)}</div><div class="meta">${n} items</div></div></button>`;
+    }).join('')}</div>${affiliateNote()}`);
+  s.addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (b) checklist(b.dataset.e); });
 }
 
 // ---------- contraction timer (this phone) ----------
@@ -114,7 +142,7 @@ function kicks() {
 
 // ---------- checklists (shared) ----------
 function checklist(key) {
-  const L = CHECKLISTS[key];
+  const L = CHECKLISTS[key] || ESSENTIALS[key];
   const s = sheet(`<h2>${esc(L.title)}</h2><div id="cl-body"></div>
     <div class="row gap" style="margin-top:12px"><input id="cl-new" placeholder="Add your own item" autocomplete="off"><button class="btn" id="cl-add">Add</button></div>
     <p class="small muted">Checked items show on both phones after you sync. Items you add get a Shop link — paste an Amazon link into an item to link that exact product.</p>${affiliateNote()}`);
